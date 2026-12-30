@@ -2,7 +2,7 @@
 [CmdletBinding(DefaultParameterSetName = 'Build')]
 param(
     [Parameter(Mandatory, ParameterSetName = 'Build')][string]$Destination,
-    [Parameter(ParameterSetName = 'Build')][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '0.1.0',
+    [Parameter(ParameterSetName = 'Build')][ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$')][string]$Version = '0.1.1',
     [string]$Scratch = [IO.Path]::GetTempPath(),
     [Parameter(ParameterSetName = 'Build')][switch]$Test,
     [Parameter(ParameterSetName = 'Build')][switch]$LocalPreview,

@@ -1,99 +1,62 @@
-# CheckinPulse
+# WorkBuddy 与 Trae 多账号自动签到工具 · CheckinPulse
 
-**CheckinPulse** 是一款面向 Windows 10/11 的桌面多账号自动签到程序，使用 Go、Wails v2、Vue 3、TypeScript 和 Naive UI 构建，支持 **WorkBuddy（腾讯 CodeBuddy 国内版）** 与 **Trae（字节 Trae Work 国内版）** 的每日签到与积分查询。
+在 Windows 10/11 上为 **WorkBuddy（CodeBuddy 国内版）和 Trae 国内版** 每日自动签到，集中查看多个账号的签到结果、剩余积分和授权状态。支持开机自启、系统托盘、唤醒补签和桌面通知。
 
-## 下载与使用
+**[下载最新版 EXE](https://github.com/WhitePaper520/workbuddy-trae-auto-checkin/releases/latest/download/CheckinPulse.exe)** · [完整包与校验文件](https://github.com/WhitePaper520/workbuddy-trae-auto-checkin/releases/latest) · [构建状态](https://github.com/WhitePaper520/workbuddy-trae-auto-checkin/actions/workflows/release.yml)
 
-从 [GitHub Releases 下载最新版](https://github.com/WhitePaper520/CheckinPulse/releases/latest)。Windows x64 用户可直接运行 CheckinPulse.exe，需要命令行工具时请下载 ZIP 包并解压。运行环境需要 Microsoft Edge WebView2。可用 `Get-FileHash .\CheckinPulse.exe` 对照发布页的 SHA256SUMS.txt。
+## 开始使用
 
-首次启动后点击「添加账号」，在对应平台的官方页面完成授权。Trae 优先使用手填或服务端绑定的 15～16 位数字设备号。缺少有效绑定时，程序会从当前用户的 TRAE SOLO CN 和 Trae CN 客户端近期 `logs/*/alog.log` 中按账号匹配设备号。若无法唯一匹配，请在账号管理中填写真实设备号。请勿将账号 ID 当成设备号。
+1. 在 Windows x64 上运行 `CheckinPulse.exe`。需要 Microsoft Edge WebView2 Runtime。若还需要命令行工具，下载 Release 中的 ZIP 并解压。
+2. 点击「添加账号」，选择 WorkBuddy 或 Trae，在平台官方页面完成授权。也可手动导入登录令牌。
+3. 点击「立即全部签到」，查看各账号的结果和积分。可以在「签到日志」中查看失败原因。
+4. 在「设置」调整签到时间、随机延迟、开机自启和通知方式。关闭主窗口默认保留托盘进程，右键托盘图标可退出。
 
-协议实现参考了 [yongchangxu/auto-checkin](https://github.com/yongchangxu/auto-checkin)。
+默认签到时间为每天 08:30，随机延迟默认上限为 15 分钟。程序需要在本机运行且能联网。开启补签后，启动或休眠唤醒时会检查当天未完成的账号。临时网络错误会自动重试，授权失效时请重新登录。
 
-## 一期核心特性
+### Trae 设备号
 
-- **多账号隔离管理**：支持浏览器一键 OAuth 登录与手动导入 Token / RefreshToken 兜底；账号凭证与状态完全隔离。
-- **自动续期与防漏签调度**：
-  - 全局定时签到时间（默认 `08:30`）+ 可配置随机延迟（`0~60` 分钟）；
-  - 启动 / 休眠唤醒自动补签当天未完成账号；
-  - 临时网络错误自动退避重试（授权失效不重试，立即告警）。
-- **原生 Windows 系统集成**：
-  - `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 免管理员开机自启动（带 `--minimized` 静默进托盘）；
-  - 纯 Go Win32 `Shell_NotifyIconW` 系统托盘（左键唤起窗口，右键：显示主窗口 / 立即全部签到 / 打开数据目录 / 退出）；
-  - 关闭窗口默认最小化到托盘（可配置），单实例防重复启动。
-- **Windows 桌面弹窗通知**：自动签到完成弹出汇总通知，授权失效即时告警；支持在设置中切换「汇总 + 异常 / 仅失败 / 关闭」，Toast 失败时自动回退托盘气泡通知。
-- **本地加密存储**：数据存放在 `%LOCALAPPDATA%\CheckinPulse\`。所有 Token/RefreshToken 使用 **Windows DPAPI** 加密存储在 `secrets.dpapi` 中，`config.json` 与 `logs.json` 不含明文 Token 且自动脱敏。
-- **同源 CLI**：随包提供 `checkinpulse-cli.exe`，方便命令行调试与排查。
+优先采用手填或服务端绑定的 15～16 位数字设备号。缺少有效绑定时，程序会在当前 Windows 用户的 TRAE SOLO CN 和 Trae CN 客户端近期 `logs/*/alog.log` 中按账号匹配设备号。无法唯一匹配时，请在账号管理中填写真实设备号。账号 ID 不能代替设备号。
 
-## 二期预留扩展
+### 数据与隐私
 
-代码层已预留以下抽象接口，后续可无缝扩展：
-- `core.Provider`：WorkBuddy 成长中心任务（Buddy 旅行礼物、开盲盒、断登补签等）。
-- `core.Notifier`：企业微信、PushPlus、Server酱、Bark 等外部推送渠道。
+账号配置、签到日志和凭证保存在 `%LOCALAPPDATA%\CheckinPulse\`。登录令牌使用当前 Windows 用户的 DPAPI 加密，保存在 `secrets.dpapi`。登录、续期、签到和查询积分会向对应平台发送必要的认证信息。请勿上传本地数据目录或含账号信息的截图。
 
-## 目录结构
+这是非官方客户端，平台接口和规则可能变化。请自行确认平台条款允许你的使用方式。协议实现参考了 [yongchangxu/auto-checkin](https://github.com/yongchangxu/auto-checkin)。
 
-```text
-CheckinPulse/
-├── scripts/
-│   ├── build-desktop.ps1       # 前端构建、Windows 资源、Go 测试与打包
-│   └── release.ps1             # 本地发布包、双远端同步与版本发布
-└── src/
-    ├── Frontend/               # Vue 3 + TypeScript + Vite + Naive UI
-    └── Go/
-        ├── internal/
-        │   ├── core/           # 模型、DPAPI、原子存储、调度器、业务服务
-        │   ├── workbuddy/      # WorkBuddy 协议实现与单测
-        │   └── trae/           # Trae 协议实现与单测
-        └── cmd/
-            ├── checkinpulse/   # Wails v2 桌面端（托盘、自启、Toast）
-            └── checkinpulse-cli/ # 同源 CLI
-```
+## 命令行
 
-## 本机构建与验证
-
-### 环境要求
-
-- Windows 10 / 11（x64）
-- Microsoft Edge WebView2 Runtime（Win11 默认自带）
-- Go 1.26+
-- Node.js 24+ 与 npm
-- PowerShell 7（`pwsh`）
-
-### 运行单元测试与构建
-
-```powershell
-# 从项目根目录运行，执行前端类型检查、构建和 Go 测试，生成 EXE、ZIP、SHA256SUMS.txt
-pwsh -NoProfile -File .\scripts\release.ps1 -Version 0.1.0
-```
-
-输出目录为 `releases/v0.1.0/`。构建脚本会从 `src/Frontend/public/mark.svg` 生成 10 种尺寸的图标，嵌入桌面端与 CLI 的 Windows 资源。
-
-### 维护者同步与发布
-
-使用 HTTPS 配置两个 Git 远端，`origin` 指向个人 Forgejo 仓库，`github` 指向 GitHub 仓库，地址以 `.git` 结尾。通过 Git 凭据管理器登录，需有推送代码和管理版本的权限。发布前在 main 分支提交改动，确认所有待同步代码均可公开。
-
-```powershell
-# 只同步 main 到两个远端
-pwsh -NoProfile -File .\scripts\release.ps1 -SyncOnly
-
-# 构建并测试，推送 main 与新标签，向两边的 Releases 上传同一份文件
-pwsh -NoProfile -File .\scripts\release.ps1 -Version 0.1.1 -Publish
-```
-
-两个远端顺序更新。上传中断后可在同一提交重新执行原命令，保留本地 `releases` 目录可复用原包。日常 `git push origin main` 仅更新个人仓库。
-
-### CLI 用法
+在解压目录中运行以下命令。桌面端与 CLI 共用本机数据，操作同一账号时请避免并发写入。
 
 ```powershell
 .\checkinpulse-cli.exe status
 .\checkinpulse-cli.exe login --platform workbuddy --label 主力号
-.\checkinpulse-cli.exe login --platform trae --label Trae主力 --device-id 1234567890123456
+.\checkinpulse-cli.exe login --platform trae --label Trae主力
 .\checkinpulse-cli.exe checkin
-.\checkinpulse-cli.exe checkin --account <账号ID>
 ```
 
-## 安全与免责声明
+## 本机构建
 
-- 登录令牌保存在本机 `%LOCALAPPDATA%\CheckinPulse\secrets.dpapi`，使用当前 Windows 用户的 DPAPI 加密。登录、续期、签到及查询积分时会向对应平台发送必要的认证信息。请勿公开本地数据目录。
-- 本项目使用非官方接口实现自动签到，接口随时可能变动，请自行评估平台服务条款风险后使用。
+项目使用 Go、Wails v2、Vue 3、TypeScript 和 Naive UI。在 Windows x64 上安装 Go 1.26 或更高版本、Node.js 24、npm 和 PowerShell 7，在仓库根目录运行
+
+```powershell
+pwsh -NoProfile -File .\scripts\release.ps1 -Version 0.1.1
+```
+
+脚本执行前端类型检查、资源生成和 Go 单元测试，生成桌面端、包含 CLI 的 ZIP 包及 SHA-256 校验文件。输出位于 `releases/v0.1.1/`。可使用 `Get-FileHash .\CheckinPulse.exe` 核对下载文件。
+
+## 维护者发布流程
+
+本项目以 Forgejo 的 `origin` 为主仓库。服务端推送镜像会将提交和标签同步到公开的 GitHub 仓库。**推送前请确认所有分支、标签和历史记录都可公开。** 请在主仓库合并改动，避免直接向镜像推送。
+
+```powershell
+# 同步日常提交
+git push origin main
+
+# 发布新版本。将示例版本号换成尚未使用的版本号
+git tag v0.1.2
+git push origin v0.1.2
+```
+
+也可以在干净的 main 分支上执行 `pwsh -File .\scripts\release.ps1 -Version 0.1.2 -Publish`，一次推送分支和标签。该命令只推送到主仓库。自行克隆的仓库需另行配置服务端镜像。
+
+GitHub 收到 `v主版本.次版本.修订号` 标签后，[Windows Release 工作流](.github/workflows/release.yml) 自动测试、编译并发布到 GitHub Releases。`v0.1.2-beta.1` 这类带后缀的标签会发布为预发行版。普通分支推送不会生成发布包。

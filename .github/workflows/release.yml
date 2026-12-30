@@ -1,0 +1,53 @@
+name: Windows Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]*.[0-9]*.[0-9]*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    if: github.server_url == 'https://github.com'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+          cache-dependency-path: src/Go/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/Frontend/package-lock.json
+      - name: Test and package Windows x64
+        run: |
+          ./scripts/release.ps1 -Version $env:GITHUB_REF_NAME.Substring(1)
+      - name: Publish binaries and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $dir = "releases/$tag"
+          $files = @("$dir/CheckinPulse.exe", "$dir/CheckinPulse-$tag-windows-x64.zip", "$dir/SHA256SUMS.txt")
+          foreach ($file in $files) {
+            if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing $file" }
+          }
+          $options = @('--verify-tag', '--title', "CheckinPulse $tag · WorkBuddy 与 Trae 自动签到")
+          if ($tag.Contains('-')) { $options += '--prerelease' }
+          $notes = 'Windows 10/11 x64。下载 CheckinPulse.exe 可直接运行。ZIP 包含桌面端和 CLI。需要 Microsoft Edge WebView2。可用 SHA256SUMS.txt 校验下载文件。'
+          gh release create $tag @files @options --notes $notes
+          if ($LASTEXITCODE) { throw 'GitHub Release 上传失败' }

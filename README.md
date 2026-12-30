@@ -43,20 +43,3 @@ pwsh -NoProfile -File .\scripts\release.ps1 -Version 0.1.1
 ```
 
 脚本执行前端类型检查、资源生成和 Go 单元测试，生成桌面端、包含 CLI 的 ZIP 包及 SHA-256 校验文件。输出位于 `releases/v0.1.1/`。可使用 `Get-FileHash .\CheckinPulse.exe` 核对下载文件。
-
-## 维护者发布流程
-
-本项目以 Forgejo 的 `origin` 为主仓库。服务端推送镜像会将提交和标签同步到公开的 GitHub 仓库。**推送前请确认所有分支、标签和历史记录都可公开。** 请在主仓库合并改动，避免直接向镜像推送。
-
-```powershell
-# 同步日常提交
-git push origin main
-
-# 发布新版本。将示例版本号换成尚未使用的版本号
-git tag v0.1.2
-git push origin v0.1.2
-```
-
-也可以在干净的 main 分支上执行 `pwsh -File .\scripts\release.ps1 -Version 0.1.2 -Publish`，一次推送分支和标签。该命令只推送到主仓库。自行克隆的仓库需另行配置服务端镜像。
-
-GitHub 收到 `v主版本.次版本.修订号` 标签后，[Windows Release 工作流](.github/workflows/release.yml) 自动测试、编译并发布到 GitHub Releases。`v0.1.2-beta.1` 这类带后缀的标签会发布为预发行版。普通分支推送不会生成发布包。

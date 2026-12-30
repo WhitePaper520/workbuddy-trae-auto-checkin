@@ -1,0 +1,33 @@
+# 开源参考仓库（仅本地协议对照，不入库）
+reference/
+
+# 前端依赖与构建产物
+node_modules/
+src/Frontend/node_modules/
+src/Frontend/dist/
+src/Go/cmd/checkinpulse/assets/
+
+# 二进制与打包输出
+*.exe
+*.syso
+releases/
+*.dll
+*.so
+*.dylib
+dist/
+out/
+
+# 本地数据与密钥
+*.dpapi
+.env
+.env.*
+config.json
+secrets.json
+logs.json
+
+# IDE / 系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
